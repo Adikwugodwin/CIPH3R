@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cipher // Portfolio — Neon Terminal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+    <style>
+      :root{
+        --bg:#05050a;
+        --neon1:#4d7dff;
+        --neon2:#7afcff;
+        --accent:#ff66c4;
+        --muted:rgba(255,255,255,0.08);
+      }
+      html,body{height:100%;margin:0;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+      canvas{display:block}
+
+      /* overlay */
+      .site {
+        position:fixed;inset:0;z-index:10;display:grid;grid-template-rows:auto 1fr auto;align-items:start;pointer-events:none
+      }
+
+      header{
+        padding:28px 48px;display:flex;gap:24px;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;pointer-events:auto
+      }
+      .logo{font-weight:800;font-size:20px;color:var(--neon1);text-transform:uppercase;letter-spacing:2px;text-shadow:0 0 12px rgba(77,125,255,0.35)}
+      nav{display:flex;gap:16px}
+      .nav-link{color:var(--neon1);border:1px solid transparent;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:600;font-size:13px}
+      .nav-link:hover{background:rgba(77,125,255,0.06);box-shadow:0 0 10px rgba(77,125,255,0.06);}
+
+      .center{
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 24px;pointer-events:none;text-align:center
+      }
+
+      .title {
+        font-size: clamp(28px, 6vw, 64px);
+        font-weight:900;letter-spacing:4px;color:var(--neon2);pointer-events:auto;
+        text-shadow:0 0 12px rgba(122,252,255,0.12), 0 0 30px rgba(77,125,255,0.12);
+        display:flex;gap:12px;align-items:center;justify-content:center
+      }
+
+      /* animated neon shimmer */
+      .title .glow {
+        position:relative;overflow:hidden;display:inline-block;padding:4px 8px;border-radius:6px
+      }
+      .title .glow:before{
+        content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#bfefff33,transparent);transform:translateX(-110%);animation:shimmer 3s linear infinite
+      }
+      @keyframes shimmer{to{transform:translateX(110%)}}
+
+      .subtitle{color:rgba(255,255,255,0.72);font-weight:600}
+
+      .cta-row{display:flex;gap:16px;margin-top:18px;pointer-events:auto}
+      .btn{background:transparent;border:1px solid var(--muted);padding:10px 16px;border-radius:8px;color:#fff;text-decoration:none;font-weight:700}
+      .btn.primary{border-color:var(--neon1);box-shadow:0 6px 30px rgba(77,125,255,0.06)}
+
+      /* Terminal card */
+      .terminal-wrap{position:fixed;left:48px;bottom:48px;width:540px;max-width:calc(100% - 96px);height:320px;background:linear-gradient(180deg,rgba(0,0,0,0.55),rgba(0,0,0,0.35));border:1px solid rgba(255,255,255,0.04);backdrop-filter:blur(6px);box-shadow:0 10px 50px rgba(0,0,0,0.6);border-radius:12px;padding:14px;font-family:monospace;color:#cdeafc;pointer-events:auto}
+      .term-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+      .dots{display:flex;gap:6px}
+      .dot{width:10px;height:10px;border-radius:50%}
+      .dot.r{background:#ff5f56}
+      .dot.y{background:#ffbd2e}
+      .dot.g{background:#27c93f}
+
+      .term-body{height:220px;overflow:auto;padding:8px;border-radius:4px;background:linear-gradient(180deg,rgba(0,0,0,0.02),transparent)}
+      .line{white-space:pre-wrap;margin:4px 0}
+      .prompt{color:var(--neon1)}
+      .cmd-input{width:100%;border:none;background:transparent;color:#9fd6ff;outline:none;font-family:monospace}
+      .term-footer{display:flex;gap:10px;align-items:center;margin-top:8px}
+
+      /* Projects grid */
+      main{position:relative;z-index:5;pointer-events:auto;padding:40px 64px;display:grid;grid-template-columns:1fr 380px;gap:28px;align-items:start}
+      .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+      .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+      .card h4{margin:0 0 6px 0}
+      .meta{color:rgba(255,255,255,0.6);font-size:13px}
+
+      footer{position:fixed;right:24px;bottom:24px;z-index:12;pointer-events:auto}
+      .small{font-size:12px;color:rgba(255,255,255,0.6)}
+
+      /* responsive */
+      @media (max-width:900px){main{grid-template-columns:1fr;padding:24px} .terminal-wrap{left:16px;right:16px;bottom:16px;width:auto;height:280px}}
+    </style>
+  </head>
+  <body>
+    <div id="p5-canvas"></div>
+
+    <div class="site">
+      <header>
+        <div class="logo">Cipher</div>
+        <nav>
+          <a class="nav-link" href="#projects">Projects</a>
+          <a class="nav-link" href="#about">About</a>
+          <a class="nav-link" href="#contact">Contact</a>
+        </nav>
+      </header>
+
+      <section class="center">
+        <div class="title"><span class="glow">Cipher</span>
+        </div>
+        <div class="subtitle">Ethical Hacker · Cybersecurity · Creative Coder</div>
+        <div class="cta-row">
+          <a href="#projects" class="btn primary">View Projects</a>
+          <a id="open-terminal" class="btn">Open Terminal</a>
+        </div>
+      </section>
+
+      <main>
+        <div>
+          <h3 id="projects" style="color:var(--neon1);margin-top:0">Selected Projects</h3>
+          <div class="projects" id="projects-grid">
+            <!-- placeholder cards -->
+            <div class="card"><h4>Viral Ascent Prototype</h4><div class="meta">Game engine + AI-driven progression</div></div>
+            <div class="card"><h4>Signal Breaker</h4><div class="meta">Packet visualizer & live fuzzing tool</div></div>
+            <div class="card"><h4>Rat Buggy UI</h4><div class="meta">Custom vehicle telemetry dashboard</div></div>
+            <div class="card"><h4>Neon Glitch Engine</h4><div class="meta">Generative visuals & audio-reactive shaders</div></div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card" id="about"><h4>About</h4><div class="meta">I'm Cipher — ethical hacker, writer, and creative technologist. I build tools, stories, and systems that make people uncomfortable.</div></div>
+          <div style="height:18px"></div>
+          <div class="card" id="contact"><h4>Contact</h4><div class="meta">email: <span id="email">cipher@example.com</span></div></div>
+        </aside>
+      </main>
+
+      <footer><div class="small">Built with p5.js • Neon glitch UI</div></footer>
+    </div>
+
+    <!-- Terminal UI -->
+    <div class="terminal-wrap" id="terminal" style="display:none">
+      <div class="term-header">
+        <div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+        <div style="flex:1"></div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.5)">Cipher Terminal</div>
+      </div>
+      <div class="term-body" id="term-body"></div>
+      <div class="term-footer">
+        <span class="prompt">cipher@neon:~$</span>
+        <input id="cmd" class="cmd-input" autocomplete="off" placeholder="type 'help' and press enter" />
+      </div>
+    </div>
+
+    <script>
+      // ---------- p5 background (neon glitch + shader-like effects) ----------
+      let sketch = function(p){
+        let particles = [];
+        const COUNT = 360;
+
+        p.setup = function(){
+          let canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+          canvas.parent('p5-canvas');
+          p.noStroke();
+          for(let i=0;i<COUNT;i++) particles.push(new Particle());
+        }
+
+        p.draw = function(){
+          p.clear();
+          p.background(5,5,10,40);
+          p.blendMode(p.ADD);
+          for(let t of particles){t.update();t.show();}
+          p.blendMode(p.BLEND);
+
+          // subtle scanlines
+          p.push();
+          p.fill(0,0,0,10);
+          for(let y=0;y<p.height;y+=4) p.rect(0,y,p.width,1);
+          p.pop();
+        }
+
+        p.windowResized = function(){p.resizeCanvas(p.windowWidth,p.windowHeight)}
+
+        function Particle(){
+          this.pos = p.createVector(p.random(p.width), p.random(p.height));
+          this.vel = p5.Vector.random2D().mult(p.random(0.2,2));
+          this.size = p.random(1,6);
+          this.hue = p.random([180,200,260,300]);
+        }
+        Particle.prototype.update = function(){
+          let mx = p.map(p.mouseX,0,p.width,-0.03,0.03);
+          let my = p.map(p.mouseY,0,p.height,-0.03,0.03);
+          this.vel.x += mx; this.vel.y += my;
+          this.pos.add(this.vel);
+          if(this.pos.x<0) this.pos.x=p.width; if(this.pos.x>p.width) this.pos.x=0;
+          if(this.pos.y<0) this.pos.y=p.height; if(this.pos.y>p.height) this.pos.y=0;
+          // friction
+          this.vel.mult(0.995);
+        }
+        Particle.prototype.show = function(){
+          p.push();
+          p.translate(this.pos.x,this.pos.y);
+          p.fill(80,200,255,200);
+          p.ellipse(0,0,this.size*2);
+          // RGB split glitch
+          p.fill(120,255,255,30);
+          p.rect(p.random(-10,10),p.random(-10,10),this.size*0.6,this.size*0.6);
+          p.pop();
+        }
+      }
+
+      new p5(sketch);
+
+      // ---------- Terminal + typewriter logic ----------
+      const term = document.getElementById('terminal');
+      const body = document.getElementById('term-body');
+      const input = document.getElementById('cmd');
+      const openBtn = document.getElementById('open-terminal');
+      let history = [];
+      let histIndex = 0;
+
+      const introLines = [
+        "initializing...",
+        "loading neural handshake",
+        "decrypting cached ego",
+        "cipher online — welcome back, operator"
+      ];
+
+      function typeLine(text, delay=30){
+        return new Promise(res=>{
+          const line = document.createElement('div');line.className='line';body.appendChild(line);body.scrollTop = body.scrollHeight;
+          let i=0;function step(){
+            if(i<=text.length){line.textContent = text.slice(0,i);i++;body.scrollTop = body.scrollHeight;setTimeout(step,delay)} else res();
+          }step();
+        })
+      }
+
+      async function runIntro(){
+        body.innerHTML='';
+        term.style.display='block';
+        input.focus();
+        for(let l of introLines){
+          await typeLine(l,25);
+          await new Promise(r=>setTimeout(r,180));
+        }
+        await typeLine("type 'help' to see commands",25);
+      }
+
+      openBtn.addEventListener('click', ()=>{runIntro()});
+
+      function echo(text){const d=document.createElement('div');d.className='line';d.textContent=text;body.appendChild(d);body.scrollTop = body.scrollHeight}
+
+      const commands = {
+        help(){
+          echo("available: help, projects, about, contact, resume, clear, email, theme");
+        },
+        projects(){
+          echo("opening projects...");
+          document.querySelector('a.primary').click();
+        },
+        about(){
+          echo("Cipher — ethical hacker & creative coder. Writes. Builds. Breaks.")
+        },
+        contact(){
+          echo('contact: cipher[at]example.com');
+        },
+        resume(){
+          echo('resume: /assets/Cipher_Resume.pdf (placeholder)');
+        },
+        clear(){body.innerHTML=''},
+        email(){echo('copied email to clipboard');navigator.clipboard && navigator.clipboard.writeText('cipher@example.com')},
+        theme(){echo('theme toggled (not yet implemented)')}
+      }
+
+      input.addEventListener('keydown', (e)=>{
+        if(e.key==='Enter'){
+          const val = input.value.trim();
+          if(!val) return;
+          echo('[32m cipher@neon:~$[0m ' + val);
+          history.unshift(val);
+          histIndex = -1;
+          input.value='';
+
+          const fn = commands[val.toLowerCase()];
+          if(fn) fn(); else echo('command not found — try help');
+        } else if(e.key==='ArrowUp'){
+          if(history[histIndex+1]){histIndex++; input.value = history[histIndex]} }
+        else if(e.key==='ArrowDown'){
+          if(histIndex>0){histIndex--; input.value = history[histIndex]} else {histIndex=-1; input.value=''}
+        }
+      })
+
+      // auto-run intro once page loads
+      window.addEventListener('load', ()=>{setTimeout(runIntro,600)});
+
+    </script>
+  </body>
+</html>
